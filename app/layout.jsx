@@ -1,5 +1,7 @@
+import "../utils/polyfill";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import LocalStoragePolyfill from "@/components/LocalStoragePolyfill";
 
 export const metadata = {
   title: "Logical CRM",
@@ -10,6 +12,66 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                if (typeof window !== 'undefined') {
+                  // Check if localStorage exists and has the required methods
+                  if (typeof window.localStorage === 'undefined' || 
+                      typeof window.localStorage.getItem !== 'function') {
+                    var storage = {};
+                    window.localStorage = {
+                      getItem: function(key) { 
+                        try {
+                          return storage[key] || null;
+                        } catch (e) {
+                          return null;
+                        }
+                      },
+                      setItem: function(key, value) { 
+                        try {
+                          storage[key] = String(value);
+                        } catch (e) {
+                          // Ignore errors
+                        }
+                      },
+                      removeItem: function(key) { 
+                        try {
+                          delete storage[key];
+                        } catch (e) {
+                          // Ignore errors
+                        }
+                      },
+                      clear: function() { 
+                        try {
+                          storage = {};
+                        } catch (e) {
+                          // Ignore errors
+                        }
+                      },
+                      key: function(index) { 
+                        try {
+                          var keys = Object.keys(storage);
+                          return keys[index] || null;
+                        } catch (e) {
+                          return null;
+                        }
+                      },
+                      get length() {
+                        try {
+                          return Object.keys(storage).length;
+                        } catch (e) {
+                          return 0;
+                        }
+                      }
+                    };
+                  }
+                }
+              })();
+            `,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -26,6 +88,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="antialiased font-inter" suppressHydrationWarning={true}>
+        <LocalStoragePolyfill />
         <Navbar />
         {children}
       </body>
